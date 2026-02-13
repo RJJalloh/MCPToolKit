@@ -524,4 +524,82 @@ public class CosmosDbToolsService
             return new { error = ex.Message };
         }
     }
+
+    /// <summary>
+    /// Upserts (inserts or updates) a document in the specified container.
+    /// </summary>
+    /// <param name="databaseId">The database ID</param>
+    /// <param name="containerId">The container ID</param>
+    /// <param name="document">The JSON document to upsert</param>
+    /// <param name="partitionKeyValue">The partition key value for the document</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Result object with document ID and status code, or error object on failure</returns>
+    public async Task<object> UpsertDocument(string databaseId, string containerId, JsonElement document, string partitionKeyValue, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            ValidateRequiredParameter(databaseId, nameof(databaseId));
+            ValidateRequiredParameter(containerId, nameof(containerId));
+            ValidateRequiredParameter(partitionKeyValue, nameof(partitionKeyValue));
+
+            if (document.ValueKind != JsonValueKind.Object)
+            {
+                return new { error = "Parameter 'document' must be a valid JSON object." };
+            }
+
+            // Extract document ID for logging (optional, may not exist)
+            string? documentId = null;
+            if (document.TryGetProperty("id", out var idProp) && idProp.ValueKind == JsonValueKind.String)
+            {
+                documentId = idProp.GetString();
+            }
+
+            _logger.LogInformation("Upserting document {DocumentId} to {DatabaseId}/{ContainerId} with partition key {PartitionKey}",
+                documentId ?? "(auto-generated)", databaseId, containerId, partitionKeyValue);
+
+            var container = _cosmosClient.GetContainer(databaseId, containerId);
+            var partitionKey = new PartitionKey(partitionKeyValue);
+
+            // Convert JsonElement to stream for proper upsert
+            var jsonString = document.GetRawText();
+            using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(jsonString));
+            
+            var response = await container.UpsertItemStreamAsync(stream, partitionKey, cancellationToken: cancellationToken);
+
+            _logger.LogInformation("Successfully upserted document. Status: {StatusCode}, Request charge: {RequestCharge} RU",
+                (int)response.StatusCode, response.Headers.RequestCharge);
+
+            // Check if the operation was successful
+            if (!response.IsSuccessStatusCode)
+            {
+                using var errorStream = response.Content;
+                using var errorDoc = await JsonDocument.ParseAsync(errorStream, cancellationToken: cancellationToken);
+                var errorMessage = errorDoc.RootElement.GetRawText();
+                return new { error = errorMessage, statusCode = (int)response.StatusCode };
+            }
+
+            return new
+            {
+                success = true,
+                documentId = documentId,
+                statusCode = (int)response.StatusCode,
+                requestCharge = response.Headers.RequestCharge
+            };
+        }
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "Invalid parameter: {Message}", ex.Message);
+            return new { error = ex.Message };
+        }
+        catch (CosmosException cex)
+        {
+            _logger.LogError(cex, "Cosmos DB error upserting document: {StatusCode}", cex.StatusCode);
+            return new { error = cex.Message, statusCode = (int)cex.StatusCode };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error upserting document");
+            return new { error = ex.Message };
+        }
+    }
 }

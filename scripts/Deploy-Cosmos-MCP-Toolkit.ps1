@@ -723,6 +723,15 @@ function Update-Container-App {
         Write-Info "Embedding Deployment: $embeddingDeployment"
     }
 
+    # Get Cosmos DB primary key (required for Gremlin API - doesn't support managed identity)
+    Write-Info "Retrieving Cosmos DB primary key for Gremlin API access..."
+    $cosmosPrimaryKey = az cosmosdb keys list --name $CosmosAccountName --resource-group $ResourceGroup --query primaryMasterKey -o tsv
+    if (-not $cosmosPrimaryKey) {
+        Write-Warn "Could not retrieve Cosmos DB primary key. Gremlin tools will not be available."
+    } else {
+        Write-Info "Cosmos DB primary key retrieved successfully"
+    }
+
     # Build environment variables list (no AZURE_CLIENT_ID needed for system-assigned identity)
     $envVars = @(
         "AzureAd__ClientId=$script:ENTRA_APP_CLIENT_ID"
@@ -732,6 +741,10 @@ function Update-Container-App {
         "ASPNETCORE_ENVIRONMENT=Production"
         "ASPNETCORE_URLS=http://+:8080"
     )
+    
+    if ($cosmosPrimaryKey) {
+        $envVars += "COSMOS_PRIMARY_KEY=$cosmosPrimaryKey"
+    }
     
     if ($aifProjectEndpoint) {
         $envVars += "OPENAI_ENDPOINT=$aifProjectEndpoint"

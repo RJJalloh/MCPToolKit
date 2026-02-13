@@ -231,6 +231,7 @@ builder.Services.AddSingleton(sp =>
 
 // Register services for dependency injection
 builder.Services.AddScoped<AzureCosmosDB.MCP.Toolkit.Services.CosmosDbToolsService>();
+builder.Services.AddScoped<AzureCosmosDB.MCP.Toolkit.Services.GremlinToolsService>();
 builder.Services.AddScoped<AzureCosmosDB.MCP.Toolkit.Services.AuthenticationService>();
 
 // Configure forwarded headers for proxy scenarios

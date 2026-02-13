@@ -83,4 +83,72 @@ public class CosmosDbToolsTests
         var errorMessage = JsonSerializer.Serialize(result);
         errorMessage.Should().Contain("required");
     }
+
+    [Fact]
+    public async Task UpsertDocument_Should_Require_DatabaseId()
+    {
+        // Arrange
+        var mockCosmosClient = new Mock<CosmosClient>();
+        var service = new CosmosDbToolsService(mockCosmosClient.Object, _loggerMock.Object, _configurationMock.Object);
+        var document = JsonDocument.Parse("{\"id\": \"test\"}").RootElement;
+        
+        // Act
+        var result = await service.UpsertDocument("", "testContainer", document, "partitionKey");
+        
+        // Assert
+        result.Should().NotBeNull();
+        var errorMessage = JsonSerializer.Serialize(result);
+        errorMessage.Should().Contain("databaseId").And.Contain("required");
+    }
+
+    [Fact]
+    public async Task UpsertDocument_Should_Require_ContainerId()
+    {
+        // Arrange
+        var mockCosmosClient = new Mock<CosmosClient>();
+        var service = new CosmosDbToolsService(mockCosmosClient.Object, _loggerMock.Object, _configurationMock.Object);
+        var document = JsonDocument.Parse("{\"id\": \"test\"}").RootElement;
+        
+        // Act
+        var result = await service.UpsertDocument("testDb", "", document, "partitionKey");
+        
+        // Assert
+        result.Should().NotBeNull();
+        var errorMessage = JsonSerializer.Serialize(result);
+        errorMessage.Should().Contain("containerId").And.Contain("required");
+    }
+
+    [Fact]
+    public async Task UpsertDocument_Should_Require_PartitionKeyValue()
+    {
+        // Arrange
+        var mockCosmosClient = new Mock<CosmosClient>();
+        var service = new CosmosDbToolsService(mockCosmosClient.Object, _loggerMock.Object, _configurationMock.Object);
+        var document = JsonDocument.Parse("{\"id\": \"test\"}").RootElement;
+        
+        // Act
+        var result = await service.UpsertDocument("testDb", "testContainer", document, "");
+        
+        // Assert
+        result.Should().NotBeNull();
+        var errorMessage = JsonSerializer.Serialize(result);
+        errorMessage.Should().Contain("partitionKeyValue").And.Contain("required");
+    }
+
+    [Fact]
+    public async Task UpsertDocument_Should_Require_Object_Document()
+    {
+        // Arrange
+        var mockCosmosClient = new Mock<CosmosClient>();
+        var service = new CosmosDbToolsService(mockCosmosClient.Object, _loggerMock.Object, _configurationMock.Object);
+        var invalidDocument = JsonDocument.Parse("\"not an object\"").RootElement; // String, not object
+        
+        // Act
+        var result = await service.UpsertDocument("testDb", "testContainer", invalidDocument, "partitionKey");
+        
+        // Assert
+        result.Should().NotBeNull();
+        var errorMessage = JsonSerializer.Serialize(result);
+        errorMessage.Should().Contain("must be a valid JSON object");
+    }
 }

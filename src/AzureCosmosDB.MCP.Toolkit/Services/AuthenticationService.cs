@@ -68,6 +68,14 @@ namespace AzureCosmosDB.MCP.Toolkit.Services
         }
 
         /// <summary>
+        /// Ensures the current user has the MCP Tool Writer role (required for write operations)
+        /// </summary>
+        public void EnsureMcpToolWriterRole()
+        {
+            EnsureInRole("Mcp.Tool.Writer");
+        }
+
+        /// <summary>
         /// Gets the current user's identity information for logging
         /// </summary>
         /// <returns>String representation of user identity</returns>

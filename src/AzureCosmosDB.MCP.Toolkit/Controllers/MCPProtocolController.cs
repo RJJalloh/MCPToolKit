@@ -11,15 +11,18 @@ namespace AzureCosmosDB.MCP.Toolkit.Controllers;
 public class MCPProtocolController : ControllerBase
 {
     private readonly CosmosDbToolsService _cosmosDbTools;
+    private readonly GremlinToolsService _gremlinTools;
     private readonly AuthenticationService _authService;
     private readonly ILogger<MCPProtocolController> _logger;
 
     public MCPProtocolController(
-        CosmosDbToolsService cosmosDbTools, 
+        CosmosDbToolsService cosmosDbTools,
+        GremlinToolsService gremlinTools,
         AuthenticationService authService,
         ILogger<MCPProtocolController> logger)
     {
         _cosmosDbTools = cosmosDbTools;
+        _gremlinTools = gremlinTools;
         _authService = authService;
         _logger = logger;
     }
@@ -232,6 +235,120 @@ public class MCPProtocolController : ControllerBase
                                         },
                                         required = new string[] { "databaseId", "containerId", "searchText", "vectorProperty", "selectProperties", "topN" }
                                     }
+                                },
+                                new { 
+                                    name = "upsert_document", 
+                                    description = "Upserts (inserts or updates) a document in the specified database/container. Requires 'Mcp.Tool.Writer' role.",
+                                    inputSchema = new {
+                                        type = "object",
+                                        properties = new {
+                                            databaseId = new { type = "string", description = "Database id containing the container" },
+                                            containerId = new { type = "string", description = "Container id to write to" },
+                                            document = new { type = "object", description = "The JSON document to upsert. Must include an 'id' field." },
+                                            partitionKeyValue = new { type = "string", description = "The partition key value for the document" }
+                                        },
+                                        required = new string[] { "databaseId", "containerId", "document", "partitionKeyValue" }
+                                    }
+                                },
+                                new { 
+                                    name = "gremlin_add_vertex", 
+                                    description = "Adds a vertex (node) to a Cosmos DB Gremlin graph with the specified label and properties.",
+                                    inputSchema = new {
+                                        type = "object",
+                                        properties = new {
+                                            databaseId = new { type = "string", description = "Database id containing the graph" },
+                                            graphId = new { type = "string", description = "Graph (container) id to add the vertex to" },
+                                            label = new { type = "string", description = "Label/type for the vertex (e.g., 'person', 'product')" },
+                                            vertexId = new { type = "string", description = "Unique identifier for the vertex" },
+                                            properties = new { type = "object", description = "Additional properties for the vertex as JSON object" }
+                                        },
+                                        required = new string[] { "databaseId", "graphId", "label", "vertexId" }
+                                    }
+                                },
+                                new { 
+                                    name = "gremlin_add_edge", 
+                                    description = "Adds an edge (relationship) between two vertices in a Cosmos DB Gremlin graph.",
+                                    inputSchema = new {
+                                        type = "object",
+                                        properties = new {
+                                            databaseId = new { type = "string", description = "Database id containing the graph" },
+                                            graphId = new { type = "string", description = "Graph (container) id" },
+                                            label = new { type = "string", description = "Label/type for the edge (e.g., 'knows', 'purchased')" },
+                                            fromVertexId = new { type = "string", description = "ID of the source vertex" },
+                                            toVertexId = new { type = "string", description = "ID of the target vertex" },
+                                            properties = new { type = "object", description = "Additional properties for the edge as JSON object" }
+                                        },
+                                        required = new string[] { "databaseId", "graphId", "label", "fromVertexId", "toVertexId" }
+                                    }
+                                },
+                                new { 
+                                    name = "gremlin_drop_vertex", 
+                                    description = "Deletes a vertex and all its connected edges from a Cosmos DB Gremlin graph.",
+                                    inputSchema = new {
+                                        type = "object",
+                                        properties = new {
+                                            databaseId = new { type = "string", description = "Database id containing the graph" },
+                                            graphId = new { type = "string", description = "Graph (container) id" },
+                                            vertexId = new { type = "string", description = "ID of the vertex to delete" }
+                                        },
+                                        required = new string[] { "databaseId", "graphId", "vertexId" }
+                                    }
+                                },
+                                new { 
+                                    name = "gremlin_drop_edge", 
+                                    description = "Deletes an edge from a Cosmos DB Gremlin graph.",
+                                    inputSchema = new {
+                                        type = "object",
+                                        properties = new {
+                                            databaseId = new { type = "string", description = "Database id containing the graph" },
+                                            graphId = new { type = "string", description = "Graph (container) id" },
+                                            edgeId = new { type = "string", description = "ID of the edge to delete" },
+                                            partitionKey = new { type = "string", description = "Partition key of the source vertex (usually the vertex ID)" }
+                                        },
+                                        required = new string[] { "databaseId", "graphId", "edgeId", "partitionKey" }
+                                    }
+                                },
+                                new { 
+                                    name = "gremlin_query", 
+                                    description = "Executes an arbitrary Gremlin query for graph traversal. Use standard Gremlin syntax (e.g., g.V().hasLabel('person').out('knows')).",
+                                    inputSchema = new {
+                                        type = "object",
+                                        properties = new {
+                                            databaseId = new { type = "string", description = "Database id containing the graph" },
+                                            graphId = new { type = "string", description = "Graph (container) id" },
+                                            query = new { type = "string", description = "Gremlin query to execute (e.g., g.V().count(), g.V('id').out('knows'))" }
+                                        },
+                                        required = new string[] { "databaseId", "graphId", "query" }
+                                    }
+                                },
+                                new { 
+                                    name = "gremlin_update_vertex", 
+                                    description = "Updates properties on an existing vertex in a Cosmos DB Gremlin graph.",
+                                    inputSchema = new {
+                                        type = "object",
+                                        properties = new {
+                                            databaseId = new { type = "string", description = "Database id containing the graph" },
+                                            graphId = new { type = "string", description = "Graph (container) id" },
+                                            vertexId = new { type = "string", description = "ID of the vertex to update" },
+                                            properties = new { type = "object", description = "Properties to update as JSON object" }
+                                        },
+                                        required = new string[] { "databaseId", "graphId", "vertexId", "properties" }
+                                    }
+                                },
+                                new { 
+                                    name = "gremlin_update_edge", 
+                                    description = "Updates properties on an existing edge in a Cosmos DB Gremlin graph.",
+                                    inputSchema = new {
+                                        type = "object",
+                                        properties = new {
+                                            databaseId = new { type = "string", description = "Database id containing the graph" },
+                                            graphId = new { type = "string", description = "Graph (container) id" },
+                                            edgeId = new { type = "string", description = "ID of the edge to update" },
+                                            partitionKey = new { type = "string", description = "Partition key of the source vertex" },
+                                            properties = new { type = "object", description = "Properties to update as JSON object" }
+                                        },
+                                        required = new string[] { "databaseId", "graphId", "edgeId", "partitionKey", "properties" }
+                                    }
                                 }
                             }
                         }
@@ -276,6 +393,8 @@ public class MCPProtocolController : ControllerBase
                                     {
                                         JsonValueKind.String => prop.Value.GetString() ?? "",
                                         JsonValueKind.Number => prop.Value.GetInt32(),
+                                        JsonValueKind.Object => prop.Value.Clone(), // Preserve JsonElement for object types
+                                        JsonValueKind.Array => prop.Value.Clone(),  // Preserve JsonElement for array types
                                         _ => prop.Value.ToString()
                                     };
                                     toolArgs[prop.Name] = value;
@@ -395,6 +514,56 @@ public class MCPProtocolController : ControllerBase
                 GetStringArg(args, "selectProperties"),
                 GetRequiredIntArg(args, "topN"),
                 cancellationToken),
+            "upsert_document" => await _cosmosDbTools.UpsertDocument(
+                GetStringArg(args, "databaseId"),
+                GetStringArg(args, "containerId"),
+                GetJsonElementArg(args, "document"),
+                GetStringArg(args, "partitionKeyValue"),
+                cancellationToken),
+            "gremlin_add_vertex" => await _gremlinTools.AddVertex(
+                GetStringArg(args, "databaseId"),
+                GetStringArg(args, "graphId"),
+                GetStringArg(args, "label"),
+                GetStringArg(args, "vertexId"),
+                GetOptionalJsonElementArg(args, "properties"),
+                cancellationToken),
+            "gremlin_add_edge" => await _gremlinTools.AddEdge(
+                GetStringArg(args, "databaseId"),
+                GetStringArg(args, "graphId"),
+                GetStringArg(args, "label"),
+                GetStringArg(args, "fromVertexId"),
+                GetStringArg(args, "toVertexId"),
+                GetOptionalJsonElementArg(args, "properties"),
+                cancellationToken),
+            "gremlin_drop_vertex" => await _gremlinTools.DropVertex(
+                GetStringArg(args, "databaseId"),
+                GetStringArg(args, "graphId"),
+                GetStringArg(args, "vertexId"),
+                cancellationToken),
+            "gremlin_drop_edge" => await _gremlinTools.DropEdge(
+                GetStringArg(args, "databaseId"),
+                GetStringArg(args, "graphId"),
+                GetStringArg(args, "edgeId"),
+                GetStringArg(args, "partitionKey"),
+                cancellationToken),
+            "gremlin_query" => await _gremlinTools.ExecuteGremlinQuery(
+                GetStringArg(args, "databaseId"),
+                GetStringArg(args, "graphId"),
+                GetStringArg(args, "query"),
+                cancellationToken),
+            "gremlin_update_vertex" => await _gremlinTools.UpdateVertex(
+                GetStringArg(args, "databaseId"),
+                GetStringArg(args, "graphId"),
+                GetStringArg(args, "vertexId"),
+                GetJsonElementArg(args, "properties"),
+                cancellationToken),
+            "gremlin_update_edge" => await _gremlinTools.UpdateEdge(
+                GetStringArg(args, "databaseId"),
+                GetStringArg(args, "graphId"),
+                GetStringArg(args, "edgeId"),
+                GetStringArg(args, "partitionKey"),
+                GetJsonElementArg(args, "properties"),
+                cancellationToken),
             _ => throw new ArgumentException($"Unknown tool: {toolName}")
         };
     }
@@ -402,6 +571,25 @@ public class MCPProtocolController : ControllerBase
     private static string GetStringArg(Dictionary<string, object> args, string key)
     {
         return args.TryGetValue(key, out var value) ? value?.ToString() ?? "" : "";
+    }
+
+    private static JsonElement? GetOptionalJsonElementArg(Dictionary<string, object> args, string key)
+    {
+        if (args.TryGetValue(key, out var value) && value is JsonElement element)
+        {
+            return element;
+        }
+        return null;
+    }
+
+    private static JsonElement GetJsonElementArg(Dictionary<string, object> args, string key)
+    {
+        if (args.TryGetValue(key, out var value) && value is JsonElement element)
+        {
+            return element;
+        }
+        // Return an empty object element if not found or wrong type
+        return JsonDocument.Parse("{}").RootElement;
     }
 
     private static int GetIntArg(Dictionary<string, object> args, string key, int defaultValue = 0)

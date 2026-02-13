@@ -285,7 +285,7 @@
             <h3>Configuration</h3>
             <div class="form-group">
                 <label for="serverUrl">Azure Cosmos DB MCP Server URL:</label>
-                <input type="url" id="serverUrl" placeholder="https://your-app.azurecontainerapps.io" value="https://mcp-toolkit-app.icywave-532ba7dd.westus2.azurecontainerapps.io" oninput="updateCurlExamples()">
+                <input type="url" id="serverUrl" placeholder="https://your-app.azurecontainerapps.io" value="https://mcp-toolkit-app.purplesand-4283e2e6.swedencentral.azurecontainerapps.io" oninput="updateCurlExamples()">
             </div>
         </div>
 
@@ -320,13 +320,25 @@
                     <label for="toolSelect">Select Tool:</label>
                     <select id="toolSelect" onchange="updateToolParameters()">
                         <option value="">Select a tool...</option>
-                        <option value="list_databases">List Databases</option>
-                        <option value="list_collections">List Collections</option>
-                        <option value="get_recent_documents">Get Recent Documents</option>
-                        <option value="find_document_by_id">Find Document by ID</option>
-                        <option value="text_search">Text Search</option>
-                        <option value="vector_search">Vector Search</option>
-                        <option value="get_approximate_schema">Get Schema</option>
+                        <optgroup label="NoSQL API">
+                            <option value="list_databases">List Databases</option>
+                            <option value="list_collections">List Collections</option>
+                            <option value="get_recent_documents">Get Recent Documents</option>
+                            <option value="find_document_by_id">Find Document by ID</option>
+                            <option value="text_search">Text Search</option>
+                            <option value="vector_search">Vector Search</option>
+                            <option value="get_approximate_schema">Get Schema</option>
+                            <option value="upsert_document">Upsert Document</option>
+                        </optgroup>
+                        <optgroup label="Gremlin API (Graph)">
+                            <option value="gremlin_add_vertex">Add Vertex</option>
+                            <option value="gremlin_add_edge">Add Edge</option>
+                            <option value="gremlin_drop_vertex">Drop Vertex</option>
+                            <option value="gremlin_drop_edge">Drop Edge</option>
+                            <option value="gremlin_query">Execute Query</option>
+                            <option value="gremlin_update_vertex">Update Vertex</option>
+                            <option value="gremlin_update_edge">Update Edge</option>
+                        </optgroup>
                     </select>
                 </div>
 
@@ -366,6 +378,103 @@
                         <input type="number" id="resultCount" min="1" max="20" value="5">
                         <small style="color: #666; display: block; margin-top: 4px;">
                             How many recent documents to retrieve
+                        </small>
+                    </div>
+                    
+                    <div class="form-group" id="documentField" style="display: none;">
+                        <label for="documentJson">Document (JSON):</label>
+                        <textarea id="documentJson" rows="6" placeholder='{"id": "doc1", "name": "Example", "value": 123}'></textarea>
+                        <small style="color: #666; display: block; margin-top: 4px;">
+                            JSON document to upsert. Must include an "id" field.
+                        </small>
+                    </div>
+                    
+                    <div class="form-group" id="partitionKeyField" style="display: none;">
+                        <label for="partitionKeyValue">Partition Key Value:</label>
+                        <input type="text" id="partitionKeyValue" placeholder="doc1">
+                        <small style="color: #666; display: block; margin-top: 4px;">
+                            The partition key value for the document
+                        </small>
+                    </div>
+                    
+                    <!-- Gremlin fields -->
+                    <div class="form-group" id="vertexLabelField" style="display: none;">
+                        <label for="vertexLabel">Vertex Label:</label>
+                        <input type="text" id="vertexLabel" placeholder="person, product, etc.">
+                        <small style="color: #666; display: block; margin-top: 4px;">
+                            The type/label for the vertex
+                        </small>
+                    </div>
+                    
+                    <div class="form-group" id="vertexIdField" style="display: none;">
+                        <label for="vertexId">Vertex ID:</label>
+                        <input type="text" id="vertexId" placeholder="vertex-1">
+                        <small style="color: #666; display: block; margin-top: 4px;">
+                            Unique identifier for the vertex
+                        </small>
+                    </div>
+                    
+                    <div class="form-group" id="edgeLabelField" style="display: none;">
+                        <label for="edgeLabel">Edge Label:</label>
+                        <input type="text" id="edgeLabel" placeholder="knows, purchased, etc.">
+                        <small style="color: #666; display: block; margin-top: 4px;">
+                            The type/label for the edge (relationship)
+                        </small>
+                    </div>
+                    
+                    <div class="form-group" id="fromVertexIdField" style="display: none;">
+                        <label for="fromVertexId">From Vertex ID:</label>
+                        <input type="text" id="fromVertexId" placeholder="source-vertex-id">
+                        <small style="color: #666; display: block; margin-top: 4px;">
+                            ID of the source vertex for the edge
+                        </small>
+                    </div>
+                    
+                    <div class="form-group" id="toVertexIdField" style="display: none;">
+                        <label for="toVertexId">To Vertex ID:</label>
+                        <input type="text" id="toVertexId" placeholder="target-vertex-id">
+                        <small style="color: #666; display: block; margin-top: 4px;">
+                            ID of the target vertex for the edge
+                        </small>
+                    </div>
+                    
+                    <div class="form-group" id="edgeIdField" style="display: none;">
+                        <label for="edgeId">Edge ID:</label>
+                        <input type="text" id="edgeId" placeholder="edge-id">
+                        <small style="color: #666; display: block; margin-top: 4px;">
+                            ID of the edge to delete
+                        </small>
+                    </div>
+                    
+                    <div class="form-group" id="edgePartitionKeyField" style="display: none;">
+                        <label for="edgePartitionKey">Source Vertex Partition Key:</label>
+                        <input type="text" id="edgePartitionKey" placeholder="source-vertex-id">
+                        <small style="color: #666; display: block; margin-top: 4px;">
+                            Partition key of the source vertex (usually same as vertex ID)
+                        </small>
+                    </div>
+                    
+                    <div class="form-group" id="vertexPropertiesField" style="display: none;">
+                        <label for="vertexProperties">Properties (JSON):</label>
+                        <textarea id="vertexProperties" rows="4" placeholder='{"name": "Alice", "age": 30}'></textarea>
+                        <small style="color: #666; display: block; margin-top: 4px;">
+                            Additional properties as JSON object (optional)
+                        </small>
+                    </div>
+                    
+                    <div class="form-group" id="gremlinQueryField" style="display: none;">
+                        <label for="gremlinQuery">Gremlin Query:</label>
+                        <textarea id="gremlinQuery" rows="4" placeholder="g.V().hasLabel('person').out('knows').values('name')"></textarea>
+                        <small style="color: #666; display: block; margin-top: 4px;">
+                            Gremlin traversal query (e.g., g.V().count(), g.V('id').out('knows'))
+                        </small>
+                    </div>
+                    
+                    <div class="form-group" id="updatePropertiesField" style="display: none;">
+                        <label for="updateProperties">Properties to Update (JSON):</label>
+                        <textarea id="updateProperties" rows="4" placeholder='{"age": 31, "city": "Espoo"}'></textarea>
+                        <small style="color: #666; display: block; margin-top: 4px;">
+                            Properties to update as JSON object
                         </small>
                     </div>
                 </div>
@@ -921,6 +1030,161 @@
                         containerId: container
                     };
                     break;
+                case 'upsert_document':
+                    const docJsonStr = document.getElementById('documentJson').value.trim();
+                    const partitionKey = document.getElementById('partitionKeyValue').value.trim();
+                    if (!database || !container || !docJsonStr || !partitionKey) {
+                        showError('Database ID, Container ID, Document JSON, and Partition Key Value are required');
+                        return;
+                    }
+                    let docJson;
+                    try {
+                        docJson = JSON.parse(docJsonStr);
+                    } catch (e) {
+                        showError('Invalid JSON document: ' + e.message);
+                        return;
+                    }
+                    toolParams = { 
+                        databaseId: database, 
+                        containerId: container,
+                        document: docJson,
+                        partitionKeyValue: partitionKey
+                    };
+                    break;
+                case 'gremlin_add_vertex':
+                    const vLabel = document.getElementById('vertexLabel').value.trim();
+                    const vId = document.getElementById('vertexId').value.trim();
+                    const vPropsStr = document.getElementById('vertexProperties').value.trim();
+                    if (!database || !container || !vLabel || !vId) {
+                        showError('Database ID, Graph ID (Container), Vertex Label, and Vertex ID are required');
+                        return;
+                    }
+                    let vProps = null;
+                    if (vPropsStr) {
+                        try {
+                            vProps = JSON.parse(vPropsStr);
+                        } catch (e) {
+                            showError('Invalid JSON properties: ' + e.message);
+                            return;
+                        }
+                    }
+                    toolParams = { 
+                        databaseId: database, 
+                        graphId: container,
+                        label: vLabel,
+                        vertexId: vId
+                    };
+                    if (vProps) toolParams.properties = vProps;
+                    break;
+                case 'gremlin_add_edge':
+                    const eLabel = document.getElementById('edgeLabel').value.trim();
+                    const fromVId = document.getElementById('fromVertexId').value.trim();
+                    const toVId = document.getElementById('toVertexId').value.trim();
+                    const ePropsStr = document.getElementById('vertexProperties').value.trim();
+                    if (!database || !container || !eLabel || !fromVId || !toVId) {
+                        showError('Database ID, Graph ID (Container), Edge Label, From Vertex ID, and To Vertex ID are required');
+                        return;
+                    }
+                    let eProps = null;
+                    if (ePropsStr) {
+                        try {
+                            eProps = JSON.parse(ePropsStr);
+                        } catch (e) {
+                            showError('Invalid JSON properties: ' + e.message);
+                            return;
+                        }
+                    }
+                    toolParams = { 
+                        databaseId: database, 
+                        graphId: container,
+                        label: eLabel,
+                        fromVertexId: fromVId,
+                        toVertexId: toVId
+                    };
+                    if (eProps) toolParams.properties = eProps;
+                    break;
+                case 'gremlin_drop_vertex':
+                    const dropVId = document.getElementById('vertexId').value.trim();
+                    if (!database || !container || !dropVId) {
+                        showError('Database ID, Graph ID (Container), and Vertex ID are required');
+                        return;
+                    }
+                    toolParams = { 
+                        databaseId: database, 
+                        graphId: container,
+                        vertexId: dropVId
+                    };
+                    break;
+                case 'gremlin_drop_edge':
+                    const dropEId = document.getElementById('edgeId').value.trim();
+                    const ePk = document.getElementById('edgePartitionKey').value.trim();
+                    if (!database || !container || !dropEId || !ePk) {
+                        showError('Database ID, Graph ID (Container), Edge ID, and Source Vertex Partition Key are required');
+                        return;
+                    }
+                    toolParams = { 
+                        databaseId: database, 
+                        graphId: container,
+                        edgeId: dropEId,
+                        partitionKey: ePk
+                    };
+                    break;
+                case 'gremlin_query':
+                    const gQuery = document.getElementById('gremlinQuery').value.trim();
+                    if (!database || !container || !gQuery) {
+                        showError('Database ID, Graph ID (Container), and Gremlin Query are required');
+                        return;
+                    }
+                    toolParams = { 
+                        databaseId: database, 
+                        graphId: container,
+                        query: gQuery
+                    };
+                    break;
+                case 'gremlin_update_vertex':
+                    const updateVId = document.getElementById('vertexId').value.trim();
+                    const updateVPropsStr = document.getElementById('updateProperties').value.trim();
+                    if (!database || !container || !updateVId || !updateVPropsStr) {
+                        showError('Database ID, Graph ID (Container), Vertex ID, and Properties are required');
+                        return;
+                    }
+                    let updateVProps;
+                    try {
+                        updateVProps = JSON.parse(updateVPropsStr);
+                    } catch (e) {
+                        showError('Invalid JSON properties: ' + e.message);
+                        return;
+                    }
+                    toolParams = { 
+                        databaseId: database, 
+                        graphId: container,
+                        vertexId: updateVId,
+                        properties: updateVProps
+                    };
+                    break;
+                case 'gremlin_update_edge':
+                    const updateEId = document.getElementById('edgeId').value.trim();
+                    const updateEPk = document.getElementById('edgePartitionKey').value.trim();
+                    const updateEPropsStr = document.getElementById('updateProperties').value.trim();
+                    if (!database || !container || !updateEId || !updateEPk || !updateEPropsStr) {
+                        showError('Database ID, Graph ID (Container), Edge ID, Partition Key, and Properties are required');
+                        return;
+                    }
+                    let updateEProps;
+                    try {
+                        updateEProps = JSON.parse(updateEPropsStr);
+                    } catch (e) {
+                        showError('Invalid JSON properties: ' + e.message);
+                        return;
+                    }
+                    toolParams = { 
+                        databaseId: database, 
+                        graphId: container,
+                        edgeId: updateEId,
+                        partitionKey: updateEPk,
+                        properties: updateEProps
+                    };
+                    break;
             }
             
             const payload = {
@@ -973,6 +1237,19 @@
             document.getElementById('vectorPropertyField').style.display = 'none';
             document.getElementById('selectPropertiesField').style.display = 'none';
             document.getElementById('resultCountField').style.display = 'none';
+            document.getElementById('documentField').style.display = 'none';
+            document.getElementById('partitionKeyField').style.display = 'none';
+            // Gremlin fields
+            document.getElementById('vertexLabelField').style.display = 'none';
+            document.getElementById('vertexIdField').style.display = 'none';
+            document.getElementById('edgeLabelField').style.display = 'none';
+            document.getElementById('fromVertexIdField').style.display = 'none';
+            document.getElementById('toVertexIdField').style.display = 'none';
+            document.getElementById('edgeIdField').style.display = 'none';
+            document.getElementById('edgePartitionKeyField').style.display = 'none';
+            document.getElementById('vertexPropertiesField').style.display = 'none';
+            document.getElementById('gremlinQueryField').style.display = 'none';
+            document.getElementById('updatePropertiesField').style.display = 'none';
             
             if (!tool) {
                 toolParams.style.display = 'none';
@@ -1017,6 +1294,48 @@
                     
                 case 'get_approximate_schema':
                     // Database ID and Container ID are always shown, no additional parameters
+                    break;
+                    
+                case 'upsert_document':
+                    document.getElementById('documentField').style.display = 'block';
+                    document.getElementById('partitionKeyField').style.display = 'block';
+                    break;
+                    
+                case 'gremlin_add_vertex':
+                    document.getElementById('vertexLabelField').style.display = 'block';
+                    document.getElementById('vertexIdField').style.display = 'block';
+                    document.getElementById('vertexPropertiesField').style.display = 'block';
+                    break;
+                    
+                case 'gremlin_add_edge':
+                    document.getElementById('edgeLabelField').style.display = 'block';
+                    document.getElementById('fromVertexIdField').style.display = 'block';
+                    document.getElementById('toVertexIdField').style.display = 'block';
+                    document.getElementById('vertexPropertiesField').style.display = 'block';
+                    break;
+                    
+                case 'gremlin_drop_vertex':
+                    document.getElementById('vertexIdField').style.display = 'block';
+                    break;
+                    
+                case 'gremlin_drop_edge':
+                    document.getElementById('edgeIdField').style.display = 'block';
+                    document.getElementById('edgePartitionKeyField').style.display = 'block';
+                    break;
+                    
+                case 'gremlin_query':
+                    document.getElementById('gremlinQueryField').style.display = 'block';
+                    break;
+                    
+                case 'gremlin_update_vertex':
+                    document.getElementById('vertexIdField').style.display = 'block';
+                    document.getElementById('updatePropertiesField').style.display = 'block';
+                    break;
+                    
+                case 'gremlin_update_edge':
+                    document.getElementById('edgeIdField').style.display = 'block';
+                    document.getElementById('edgePartitionKeyField').style.display = 'block';
+                    document.getElementById('updatePropertiesField').style.display = 'block';
                     break;
             }
             
