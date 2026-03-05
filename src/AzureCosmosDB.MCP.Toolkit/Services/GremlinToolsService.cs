@@ -1,6 +1,8 @@
 using Gremlin.Net.Driver;
 using Gremlin.Net.Driver.Exceptions;
 using Gremlin.Net.Structure.IO.GraphSON;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System.Text.Json;
 
 namespace AzureCosmosDB.MCP.Toolkit.Services;
@@ -94,7 +96,7 @@ public class GremlinToolsService
     /// <summary>
     /// Adds a vertex to the graph with the specified label and properties.
     /// </summary>
-    public async Task<object> AddVertex(string databaseId, string graphId, string label, string vertexId, JsonElement? properties, CancellationToken cancellationToken = default)
+    public async Task<string> AddVertex(string databaseId, string graphId, string label, string vertexId, JsonElement? properties, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -121,40 +123,39 @@ public class GremlinToolsService
             }
 
             using var client = CreateGremlinClient(databaseId, graphId);
-            var resultSet = await client.SubmitAsync<dynamic>(query);
-            var results = resultSet.ToList();
+            await client.SubmitAsync<dynamic>(query);
 
             _logger.LogInformation("Successfully added vertex '{VertexId}'", vertexId);
 
-            return new
+            return JsonConvert.SerializeObject(new
             {
                 success = true,
                 vertexId = vertexId,
                 label = label,
                 message = $"Vertex '{vertexId}' created successfully"
-            };
+            });
         }
         catch (ArgumentException ex)
         {
             _logger.LogWarning(ex, "Invalid parameter: {Message}", ex.Message);
-            return new { error = ex.Message };
+            return JsonConvert.SerializeObject(new { error = ex.Message });
         }
         catch (ResponseException rex)
         {
             _logger.LogError(rex, "Gremlin error adding vertex: {StatusCode}", rex.StatusCode);
-            return new { error = rex.Message, statusCode = (int)rex.StatusCode };
+            return JsonConvert.SerializeObject(new { error = rex.Message, statusCode = (int)rex.StatusCode });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error adding vertex");
-            return new { error = ex.Message };
+            return JsonConvert.SerializeObject(new { error = ex.Message });
         }
     }
 
     /// <summary>
     /// Adds an edge between two vertices with the specified label and properties.
     /// </summary>
-    public async Task<object> AddEdge(string databaseId, string graphId, string label, string fromVertexId, string toVertexId, JsonElement? properties, CancellationToken cancellationToken = default)
+    public async Task<string> AddEdge(string databaseId, string graphId, string label, string fromVertexId, string toVertexId, JsonElement? properties, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -182,41 +183,40 @@ public class GremlinToolsService
             }
 
             using var client = CreateGremlinClient(databaseId, graphId);
-            var resultSet = await client.SubmitAsync<dynamic>(query);
-            var results = resultSet.ToList();
+            await client.SubmitAsync<dynamic>(query);
 
             _logger.LogInformation("Successfully added edge '{Label}' from '{FromId}' to '{ToId}'", label, fromVertexId, toVertexId);
 
-            return new
+            return JsonConvert.SerializeObject(new
             {
                 success = true,
                 label = label,
                 fromVertexId = fromVertexId,
                 toVertexId = toVertexId,
                 message = $"Edge '{label}' created from '{fromVertexId}' to '{toVertexId}'"
-            };
+            });
         }
         catch (ArgumentException ex)
         {
             _logger.LogWarning(ex, "Invalid parameter: {Message}", ex.Message);
-            return new { error = ex.Message };
+            return JsonConvert.SerializeObject(new { error = ex.Message });
         }
         catch (ResponseException rex)
         {
             _logger.LogError(rex, "Gremlin error adding edge: {StatusCode}", rex.StatusCode);
-            return new { error = rex.Message, statusCode = (int)rex.StatusCode };
+            return JsonConvert.SerializeObject(new { error = rex.Message, statusCode = (int)rex.StatusCode });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error adding edge");
-            return new { error = ex.Message };
+            return JsonConvert.SerializeObject(new { error = ex.Message });
         }
     }
 
     /// <summary>
     /// Drops (deletes) a vertex by its ID.
     /// </summary>
-    public async Task<object> DropVertex(string databaseId, string graphId, string vertexId, CancellationToken cancellationToken = default)
+    public async Task<string> DropVertex(string databaseId, string graphId, string vertexId, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -235,34 +235,34 @@ public class GremlinToolsService
 
             _logger.LogInformation("Successfully dropped vertex '{VertexId}'", vertexId);
 
-            return new
+            return JsonConvert.SerializeObject(new
             {
                 success = true,
                 vertexId = vertexId,
                 message = $"Vertex '{vertexId}' deleted successfully"
-            };
+            });
         }
         catch (ArgumentException ex)
         {
             _logger.LogWarning(ex, "Invalid parameter: {Message}", ex.Message);
-            return new { error = ex.Message };
+            return JsonConvert.SerializeObject(new { error = ex.Message });
         }
         catch (ResponseException rex)
         {
             _logger.LogError(rex, "Gremlin error dropping vertex: {StatusCode}", rex.StatusCode);
-            return new { error = rex.Message, statusCode = (int)rex.StatusCode };
+            return JsonConvert.SerializeObject(new { error = rex.Message, statusCode = (int)rex.StatusCode });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error dropping vertex");
-            return new { error = ex.Message };
+            return JsonConvert.SerializeObject(new { error = ex.Message });
         }
     }
 
     /// <summary>
     /// Drops (deletes) an edge by its ID.
     /// </summary>
-    public async Task<object> DropEdge(string databaseId, string graphId, string edgeId, string partitionKey, CancellationToken cancellationToken = default)
+    public async Task<string> DropEdge(string databaseId, string graphId, string edgeId, string partitionKey, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -282,27 +282,27 @@ public class GremlinToolsService
 
             _logger.LogInformation("Successfully dropped edge '{EdgeId}'", edgeId);
 
-            return new
+            return JsonConvert.SerializeObject(new
             {
                 success = true,
                 edgeId = edgeId,
                 message = $"Edge '{edgeId}' deleted successfully"
-            };
+            });
         }
         catch (ArgumentException ex)
         {
             _logger.LogWarning(ex, "Invalid parameter: {Message}", ex.Message);
-            return new { error = ex.Message };
+            return JsonConvert.SerializeObject(new { error = ex.Message });
         }
         catch (ResponseException rex)
         {
             _logger.LogError(rex, "Gremlin error dropping edge: {StatusCode}", rex.StatusCode);
-            return new { error = rex.Message, statusCode = (int)rex.StatusCode };
+            return JsonConvert.SerializeObject(new { error = rex.Message, statusCode = (int)rex.StatusCode });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error dropping edge");
-            return new { error = ex.Message };
+            return JsonConvert.SerializeObject(new { error = ex.Message });
         }
     }
 
@@ -327,7 +327,7 @@ public class GremlinToolsService
     /// <summary>
     /// Executes an arbitrary Gremlin query for graph traversal.
     /// </summary>
-    public async Task<object> ExecuteGremlinQuery(string databaseId, string graphId, string query, CancellationToken cancellationToken = default)
+    public async Task<string> ExecuteGremlinQuery(string databaseId, string graphId, string query, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -340,38 +340,50 @@ public class GremlinToolsService
 
             using var client = CreateGremlinClient(databaseId, graphId);
             var resultSet = await client.SubmitAsync<dynamic>(query);
-            var results = resultSet.ToList();
+            var rawResults = resultSet.ToList();
 
-            _logger.LogInformation("Gremlin query returned {Count} results", results.Count);
+            _logger.LogInformation("Gremlin query returned {Count} results", rawResults.Count);
 
-            return new
+            // Convert each dynamic result to a JToken for proper JSON serialization.
+            // Results may be strings, numbers, dictionaries, or lists depending on the query.
+            var parsedResults = rawResults.Select(r =>
+            {
+                try
+                {
+                    if (r is string s) return JToken.Parse(s);
+                    return JToken.FromObject(r);
+                }
+                catch { return r != null ? new JValue(r.ToString()) : JValue.CreateNull(); }
+            }).ToList();
+
+            return JsonConvert.SerializeObject(new
             {
                 success = true,
-                count = results.Count,
-                results = results
-            };
+                count = parsedResults.Count,
+                results = parsedResults
+            });
         }
         catch (ArgumentException ex)
         {
             _logger.LogWarning(ex, "Invalid parameter: {Message}", ex.Message);
-            return new { error = ex.Message };
+            return JsonConvert.SerializeObject(new { error = ex.Message });
         }
         catch (ResponseException rex)
         {
             _logger.LogError(rex, "Gremlin query error: {StatusCode}", rex.StatusCode);
-            return new { error = rex.Message, statusCode = (int)rex.StatusCode };
+            return JsonConvert.SerializeObject(new { error = rex.Message, statusCode = (int)rex.StatusCode });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error executing Gremlin query");
-            return new { error = ex.Message };
+            return JsonConvert.SerializeObject(new { error = ex.Message });
         }
     }
 
     /// <summary>
     /// Updates properties on an existing vertex.
     /// </summary>
-    public async Task<object> UpdateVertex(string databaseId, string graphId, string vertexId, JsonElement properties, CancellationToken cancellationToken = default)
+    public async Task<string> UpdateVertex(string databaseId, string graphId, string vertexId, JsonElement properties, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -403,39 +415,39 @@ public class GremlinToolsService
 
             if (results.Count == 0)
             {
-                return new { error = $"Vertex '{vertexId}' not found" };
+                return JsonConvert.SerializeObject(new { error = $"Vertex '{vertexId}' not found" });
             }
 
             _logger.LogInformation("Successfully updated vertex '{VertexId}'", vertexId);
 
-            return new
+            return JsonConvert.SerializeObject(new
             {
                 success = true,
                 vertexId = vertexId,
                 message = $"Vertex '{vertexId}' updated successfully"
-            };
+            });
         }
         catch (ArgumentException ex)
         {
             _logger.LogWarning(ex, "Invalid parameter: {Message}", ex.Message);
-            return new { error = ex.Message };
+            return JsonConvert.SerializeObject(new { error = ex.Message });
         }
         catch (ResponseException rex)
         {
             _logger.LogError(rex, "Gremlin error updating vertex: {StatusCode}", rex.StatusCode);
-            return new { error = rex.Message, statusCode = (int)rex.StatusCode };
+            return JsonConvert.SerializeObject(new { error = rex.Message, statusCode = (int)rex.StatusCode });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error updating vertex");
-            return new { error = ex.Message };
+            return JsonConvert.SerializeObject(new { error = ex.Message });
         }
     }
 
     /// <summary>
     /// Updates properties on an existing edge.
     /// </summary>
-    public async Task<object> UpdateEdge(string databaseId, string graphId, string edgeId, string partitionKey, JsonElement properties, CancellationToken cancellationToken = default)
+    public async Task<string> UpdateEdge(string databaseId, string graphId, string edgeId, string partitionKey, JsonElement properties, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -468,32 +480,32 @@ public class GremlinToolsService
 
             if (results.Count == 0)
             {
-                return new { error = $"Edge '{edgeId}' not found" };
+                return JsonConvert.SerializeObject(new { error = $"Edge '{edgeId}' not found" });
             }
 
             _logger.LogInformation("Successfully updated edge '{EdgeId}'", edgeId);
 
-            return new
+            return JsonConvert.SerializeObject(new
             {
                 success = true,
                 edgeId = edgeId,
                 message = $"Edge '{edgeId}' updated successfully"
-            };
+            });
         }
         catch (ArgumentException ex)
         {
             _logger.LogWarning(ex, "Invalid parameter: {Message}", ex.Message);
-            return new { error = ex.Message };
+            return JsonConvert.SerializeObject(new { error = ex.Message });
         }
         catch (ResponseException rex)
         {
             _logger.LogError(rex, "Gremlin error updating edge: {StatusCode}", rex.StatusCode);
-            return new { error = rex.Message, statusCode = (int)rex.StatusCode };
+            return JsonConvert.SerializeObject(new { error = rex.Message, statusCode = (int)rex.StatusCode });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error updating edge");
-            return new { error = ex.Message };
+            return JsonConvert.SerializeObject(new { error = ex.Message });
         }
     }
 }
